@@ -1,0 +1,44 @@
+إليك البرومبت (الأمر) الكامل والنهائي، المصمم هندسياً ليتم استخدامه مع أقوى نماذج الذكاء الاصطناعي البرمجية. هذا البرومبت يدمج كل المعايير الأمنية، الربط مع DeepSeek، حسابات السيولة، ونظام السحب الآلي مع الحماية القصوى.
+Copy the Prompt Below (انسخ النص التالي بالكامل):
+Role: You are a Senior Cyber Security Architect and Expert Quantitative Developer specializing in Crypto Arbitrage Systems.
+Objective: Build a high-security, local-only Python-based Desktop Application for Cross-Exchange Spatial Arbitrage.
+CRITICAL SECURITY RULES:
+ * NO EXTERNAL CODE: Do NOT copy any code or files from open-source repositories (GitHub, etc.). The crypto open-source landscape is riddled with malware. Write all logic from scratch.
+ * SECURITY FIRST: The user will enable "Withdrawal Permissions" on API keys. This is extremely high-risk. You must implement the most rigid security protocols.
+SYSTEM ARCHITECTURE & FEATURES:
+1. Secure Access & Storage:
+ * Master Password: The app must be locked with a Master Password.
+ * Encrypted API Vault: Use cryptography.fernet (AES-256) to encrypt all API keys (Binance, KuCoin, Bybit, Gate.io, WhiteBIT, DeepSeek). The encryption key must be derived from the Master Password using PBKDF2 (never stored in plain text).
+ * Local Database: Use an encrypted SQLite database to store user configuration and local deposit addresses for each exchange.
+2. Arbitrage & Liquidity Logic (The "Math"):
+ * Real-time Order Books: Use ccxt to fetch the top 10 levels of Bids/Asks (not just the last price).
+ * True Profit Calculation: Before showing any opportunity, the bot must subtract:
+   * Buy/Sell Trading Fees (Taker/Maker).
+   * Blockchain Transfer/Network Fees.
+ * Liquidity Validation: Verify if the order book on the selling exchange has enough depth to absorb the volume without causing a price drop (Slippage) that would kill the profit.
+ * Minimum Entry Requirement: Calculate the exact minimum USD amount needed for a trade to be profitable after covering ALL fixed transfer fees.
+3. DeepSeek AI Analysis Engine:
+ * Integrate DeepSeek API as a "Decision Auditor."
+ * For every found opportunity, the bot sends a JSON payload to DeepSeek containing: [Spread, Depth, Transfer Fee, Network Speed, Asset Volatility].
+ * DeepSeek must analyze the risk and return a "Success Probability" and a "Go/No-Go" decision.
+4. Automated Secure Transfer (Inter-Exchange):
+ * Whitelist-Only Routing: The bot can ONLY withdraw funds to the user's own deposit addresses on other exchanges (Hardcoded/Pre-saved). It is strictly forbidden to allow dynamic or external wallet addresses.
+ * Chain Matching: Implement a validation layer that checks if BOTH exchanges support the same blockchain network (e.g., both support USDT-TRC20) and verify if the network is "Online" before initiating a withdrawal.
+ * Deposit Monitoring: Use a polling mechanism to wait for the deposit to be confirmed on the destination exchange before attempting the final "Sell" order.
+5. UI Requirements (Python/Tkinter or PyQt):
+ * Main Dashboard: Live grid of opportunities with a "Profit After Fees" column.
+ * Safety Switch: A prominent "Emergency Stop" button that kills all active sessions and API connections.
+ * Minimum Entry Alert: Clearly highlight the "Minimum Trade Size" to avoid user error.
+REFERENCE MODELS (FOR LOGIC ONLY):
+Analyze the logic of the following projects for understanding "Market Scanning" and "Arbitrage Loops," but DO NOT use their code or dependencies:
+ * CEX Scanning Logic: https://github.com/maxbeyer1/CryptoArbitrageScanner
+ * Rate Limit Management: https://github.com/hamood1337/CryptoFundingArb
+ * Async Execution: https://github.com/Anishlat/CryptoArbScanner
+DELIVERABLE STEP 1:
+Do not provide the entire application code at once. Start by providing:
+ * The suggested folder structure.
+ * The SecurityManager class (Login logic + AES-256 Encryption/Decryption for API Keys).
+ * The ExchangeConnector class (Setting up ccxt for the 5 specified platforms).
+WAIT FOR MY CONFIRMATION TO PROCEED TO STEP 2.
+ملاحظة لك كخبير:
+بمجرد أن يبدأ الذكاء الاصطناعي في كتابة الكود، ستحتاج إلى إدخال عناوين الإيداع (Deposit Addresses) الخاصة بك لكل منصة يدوياً داخل البرنامج أو قاعدة البيانات المشفرة. هذا هو جدار الحماية الأخير الذي يضمن أن أموالك ستتحرك فقط بين حساباتك أنت ولا تخرج لأي طرف ثالث.
