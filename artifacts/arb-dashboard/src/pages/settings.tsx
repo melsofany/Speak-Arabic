@@ -1,0 +1,193 @@
+import { useGetSettings, useUpdateSettings, useSaveApiKey, useDeleteApiKey } from "@workspace/api-client-react";
+import { useState, useEffect } from "react";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
+import { useToast } from "@/hooks/use-toast";
+import { formatPercent } from "../lib/format";
+import { Key, Trash2, Save, RefreshCw } from "lucide-react";
+
+export default function Settings() {
+  const { data: settings, isLoading } = useGetSettings();
+  const updateSettings = useUpdateSettings();
+  const saveApiKey = useSaveApiKey();
+  const deleteApiKey = useDeleteApiKey();
+  const { toast } = useToast();
+
+  const [minProfit, setMinProfit] = useState<string>("");
+  const [minLiquidity, setMinLiquidity] = useState<string>("");
+  const [maxSlippage, setMaxSlippage] = useState<string>("");
+  
+  const [newKeyExchange, setNewKeyExchange] = useState("");
+  const [newApiKey, setNewApiKey] = useState("");
+  const [newApiSecret, setNewApiSecret] = useState("");
+
+  useEffect(() => {
+    if (settings) {
+      setMinProfit(settings.minProfitPercent.toString());
+      setMinLiquidity(settings.minLiquidityScore.toString());
+      setMaxSlippage(settings.maxSlippagePercent.toString());
+    }
+  }, [settings]);
+
+  const handleSaveSettings = () => {
+    updateSettings.mutate({
+      data: {
+        minProfitPercent: parseFloat(minProfit),
+        minLiquidityScore: parseFloat(minLiquidity),
+        maxSlippagePercent: parseFloat(maxSlippage)
+      }
+    }, {
+      onSuccess: () => toast({ title: "Settings saved successfully" }),
+      onError: () => toast({ title: "Error saving settings", variant: "destructive" })
+    });
+  };
+
+  const handleSaveApiKey = () => {
+    if (!newKeyExchange || !newApiKey || !newApiSecret) return;
+    saveApiKey.mutate({
+      data: {
+        exchange: newKeyExchange,
+        apiKey: newApiKey,
+        apiSecret: newApiSecret
+      }
+    }, {
+      onSuccess: () => {
+        toast({ title: "API Key saved" });
+        setNewKeyExchange("");
+        setNewApiKey("");
+        setNewApiSecret("");
+      }
+    });
+  };
+
+  const handleDeleteApiKey = (exchange: string) => {
+    deleteApiKey.mutate(exchange, {
+      onSuccess: () => toast({ title: `Removed key for ${exchange}` })
+    });
+  };
+
+  if (isLoading) return null;
+
+  return (
+    <div className="p-6 max-w-4xl">
+      <div className="mb-8">
+        <h1 className="text-xl font-semibold">Configuration</h1>
+        <p className="text-sm text-muted-foreground mt-1">Manage scanner parameters and API connections.</p>
+      </div>
+
+      <div className="grid gap-8">
+        {/* Scanner Settings */}
+        <section className="border border-border bg-card rounded-md p-6">
+          <div className="flex items-center justify-between mb-6">
+            <h2 className="text-lg font-medium flex items-center gap-2">
+              <RefreshCw className="w-5 h-5 text-primary" />
+              Scan Parameters
+            </h2>
+            <Button onClick={handleSaveSettings} size="sm">
+              <Save className="w-4 h-4 mr-2" />
+              Save Config
+            </Button>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="space-y-2">
+              <Label>Min Profit Threshold (%)</Label>
+              <Input 
+                type="number" 
+                step="0.01" 
+                value={minProfit} 
+                onChange={(e) => setMinProfit(e.target.value)} 
+                className="font-mono bg-background"
+              />
+              <p className="text-xs text-muted-foreground">Ignore opportunities below this net profit.</p>
+            </div>
+            <div className="space-y-2">
+              <Label>Min Liquidity Score (0-100)</Label>
+              <Input 
+                type="number" 
+                value={minLiquidity} 
+                onChange={(e) => setMinLiquidity(e.target.value)} 
+                className="font-mono bg-background"
+              />
+              <p className="text-xs text-muted-foreground">Filter out low-volume orderbooks.</p>
+            </div>
+            <div className="space-y-2">
+              <Label>Max Slippage (%)</Label>
+              <Input 
+                type="number" 
+                step="0.1" 
+                value={maxSlippage} 
+                onChange={(e) => setMaxSlippage(e.target.value)} 
+                className="font-mono bg-background"
+              />
+              <p className="text-xs text-muted-foreground">Maximum acceptable estimated slippage.</p>
+            </div>
+          </div>
+        </section>
+
+        {/* API Keys */}
+        <section className="border border-border bg-card rounded-md p-6">
+          <div className="mb-6">
+            <h2 className="text-lg font-medium flex items-center gap-2">
+              <Key className="w-5 h-5 text-primary" />
+              Exchange API Keys
+            </h2>
+            <p className="text-sm text-muted-foreground">Required for executing trades and reading private endpoints.</p>
+          </div>
+
+          <div className="space-y-4 mb-8">
+            {settings?.apiKeys.map((key) => (
+              <div key={key.exchange} className="flex items-center justify-between p-3 border border-border bg-background rounded-md">
+                <div className="flex items-center gap-4">
+                  <span className="font-semibold w-24">{key.exchange}</span>
+                  {key.hasKey ? (
+                    <span className="font-mono text-sm text-muted-foreground">{key.maskedKey}</span>
+                  ) : (
+                    <span className="text-sm text-destructive">Not connected</span>
+                  )}
+                </div>
+                {key.hasKey && (
+                  <Button variant="ghost" size="icon" onClick={() => handleDeleteApiKey(key.exchange)} className="text-destructive hover:text-destructive hover:bg-destructive/10">
+                    <Trash2 className="w-4 h-4" />
+                  </Button>
+                )}
+              </div>
+            ))}
+          </div>
+
+          <div className="border-t border-border pt-6">
+            <h3 className="text-sm font-medium mb-4">Add New API Key</h3>
+            <div className="flex gap-4 items-end">
+              <div className="space-y-2 flex-1">
+                <Label>Exchange</Label>
+                <select 
+                  className="flex h-10 w-full items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                  value={newKeyExchange}
+                  onChange={(e) => setNewKeyExchange(e.target.value)}
+                >
+                  <option value="">Select Exchange</option>
+                  <option value="Binance">Binance</option>
+                  <option value="KuCoin">KuCoin</option>
+                  <option value="Bybit">Bybit</option>
+                  <option value="Gate.io">Gate.io</option>
+                </select>
+              </div>
+              <div className="space-y-2 flex-1">
+                <Label>API Key</Label>
+                <Input type="password" value={newApiKey} onChange={(e) => setNewApiKey(e.target.value)} className="font-mono" />
+              </div>
+              <div className="space-y-2 flex-1">
+                <Label>API Secret</Label>
+                <Input type="password" value={newApiSecret} onChange={(e) => setNewApiSecret(e.target.value)} className="font-mono" />
+              </div>
+              <Button onClick={handleSaveApiKey} disabled={!newKeyExchange || !newApiKey || !newApiSecret}>
+                Add Key
+              </Button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  );
+}

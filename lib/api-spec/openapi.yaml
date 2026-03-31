@@ -1,22 +1,29 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Crypto Arbitrage Monitor API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: arbitrage
+    description: Arbitrage opportunities
+  - name: exchanges
+    description: Exchange status and info
+  - name: settings
+    description: User settings and API key management
+  - name: history
+    description: Trade and scan history
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +31,192 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /arbitrage/scan:
+    get:
+      operationId: scanArbitrageOpportunities
+      tags: [arbitrage]
+      summary: Get all live arbitrage opportunities across exchanges
+      responses:
+        "200":
+          description: List of current arbitrage opportunities
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ArbitrageOpportunity"
+
+  /arbitrage/summary:
+    get:
+      operationId: getArbitrageSummary
+      tags: [arbitrage]
+      summary: Summary stats for current scan
+      responses:
+        "200":
+          description: Summary of current arbitrage scan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ArbitrageSummary"
+
+  /arbitrage/top:
+    get:
+      operationId: getTopOpportunities
+      tags: [arbitrage]
+      summary: Top 5 most profitable arbitrage opportunities right now
+      responses:
+        "200":
+          description: Top opportunities
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ArbitrageOpportunity"
+
+  /exchanges/status:
+    get:
+      operationId: getExchangesStatus
+      tags: [exchanges]
+      summary: Status of all connected exchanges
+      responses:
+        "200":
+          description: Exchange status list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ExchangeStatus"
+
+  /exchanges/prices:
+    get:
+      operationId: getExchangePrices
+      tags: [exchanges]
+      summary: Current prices for tracked pairs across all exchanges
+      parameters:
+        - name: symbol
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Filter by trading pair e.g. BTC/USDT
+      responses:
+        "200":
+          description: Price comparison across exchanges
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PriceComparison"
+
+  /settings:
+    get:
+      operationId: getSettings
+      tags: [settings]
+      summary: Get user settings (API keys masked)
+      responses:
+        "200":
+          description: Current settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserSettings"
+    put:
+      operationId: updateSettings
+      tags: [settings]
+      summary: Update user settings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateSettingsRequest"
+      responses:
+        "200":
+          description: Updated settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserSettings"
+
+  /settings/api-keys:
+    post:
+      operationId: saveApiKey
+      tags: [settings]
+      summary: Save API key for an exchange (stored encrypted)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SaveApiKeyRequest"
+      responses:
+        "200":
+          description: API key saved successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiKeyStatus"
+
+  /settings/api-keys/{exchange}:
+    delete:
+      operationId: deleteApiKey
+      tags: [settings]
+      summary: Remove API key for an exchange
+      parameters:
+        - name: exchange
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: API key deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiKeyStatus"
+
+  /history/scans:
+    get:
+      operationId: getScanHistory
+      tags: [history]
+      summary: Historical scan results
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 50
+      responses:
+        "200":
+          description: Scan history
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ScanRecord"
+
+  /history/profit:
+    get:
+      operationId: getProfitHistory
+      tags: [history]
+      summary: Cumulative profit/opportunity chart data over time
+      responses:
+        "200":
+          description: Profit history data points
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ProfitDataPoint"
+
 components:
   schemas:
     HealthStatus:
@@ -31,6 +224,251 @@ components:
       properties:
         status:
           type: string
-      required:
-        - status
+      required: [status]
 
+    ArbitrageOpportunity:
+      type: object
+      properties:
+        id:
+          type: string
+        symbol:
+          type: string
+          description: Trading pair e.g. BTC/USDT
+        buyExchange:
+          type: string
+        sellExchange:
+          type: string
+        buyPrice:
+          type: number
+        sellPrice:
+          type: number
+        spreadPercent:
+          type: number
+          description: Raw spread before fees
+        netProfitPercent:
+          type: number
+          description: Net profit after all fees
+        netProfitUsd:
+          type: number
+          description: Estimated net profit in USD for minTradeSize
+        minTradeSize:
+          type: number
+          description: Minimum trade size in USD to be profitable after transfer fees
+        transferFeeUsd:
+          type: number
+        tradingFeePercent:
+          type: number
+        liquidityScore:
+          type: number
+          description: 0-100 score based on order book depth
+        estimatedSlippagePercent:
+          type: number
+        networkChain:
+          type: string
+          description: Recommended transfer network e.g. TRC20
+        networkOnline:
+          type: boolean
+        riskLevel:
+          type: string
+          enum: [low, medium, high]
+        detectedAt:
+          type: string
+          format: date-time
+        expiresInSeconds:
+          type: number
+      required:
+        - id
+        - symbol
+        - buyExchange
+        - sellExchange
+        - buyPrice
+        - sellPrice
+        - spreadPercent
+        - netProfitPercent
+        - netProfitUsd
+        - minTradeSize
+        - transferFeeUsd
+        - tradingFeePercent
+        - liquidityScore
+        - estimatedSlippagePercent
+        - networkOnline
+        - riskLevel
+        - detectedAt
+        - expiresInSeconds
+
+    ArbitrageSummary:
+      type: object
+      properties:
+        totalOpportunities:
+          type: integer
+        profitableOpportunities:
+          type: integer
+        avgNetProfit:
+          type: number
+        bestNetProfit:
+          type: number
+        bestSymbol:
+          type: string
+        totalVolumeUsd:
+          type: number
+        lastScanAt:
+          type: string
+          format: date-time
+        scanDurationMs:
+          type: integer
+        exchangesOnline:
+          type: integer
+      required:
+        - totalOpportunities
+        - profitableOpportunities
+        - avgNetProfit
+        - bestNetProfit
+        - totalVolumeUsd
+        - lastScanAt
+        - scanDurationMs
+        - exchangesOnline
+
+    ExchangeStatus:
+      type: object
+      properties:
+        name:
+          type: string
+        online:
+          type: boolean
+        latencyMs:
+          type: number
+        hasApiKey:
+          type: boolean
+        pairsTracked:
+          type: integer
+        lastUpdated:
+          type: string
+          format: date-time
+      required: [name, online, hasApiKey, pairsTracked, lastUpdated]
+
+    PriceComparison:
+      type: object
+      properties:
+        symbol:
+          type: string
+        prices:
+          type: array
+          items:
+            type: object
+            properties:
+              exchange:
+                type: string
+              bid:
+                type: number
+              ask:
+                type: number
+              volume24h:
+                type: number
+            required: [exchange, bid, ask]
+        maxSpreadPercent:
+          type: number
+        updatedAt:
+          type: string
+          format: date-time
+      required: [symbol, prices, maxSpreadPercent, updatedAt]
+
+    UserSettings:
+      type: object
+      properties:
+        minProfitPercent:
+          type: number
+          description: Minimum net profit % to show opportunity
+        minLiquidityScore:
+          type: number
+        maxSlippagePercent:
+          type: number
+        autoScanIntervalSeconds:
+          type: integer
+        trackedSymbols:
+          type: array
+          items:
+            type: string
+        apiKeys:
+          type: array
+          items:
+            $ref: "#/components/schemas/ApiKeyStatus"
+      required:
+        - minProfitPercent
+        - minLiquidityScore
+        - maxSlippagePercent
+        - autoScanIntervalSeconds
+        - trackedSymbols
+        - apiKeys
+
+    UpdateSettingsRequest:
+      type: object
+      properties:
+        minProfitPercent:
+          type: number
+        minLiquidityScore:
+          type: number
+        maxSlippagePercent:
+          type: number
+        autoScanIntervalSeconds:
+          type: integer
+        trackedSymbols:
+          type: array
+          items:
+            type: string
+
+    SaveApiKeyRequest:
+      type: object
+      properties:
+        exchange:
+          type: string
+        apiKey:
+          type: string
+        apiSecret:
+          type: string
+      required: [exchange, apiKey, apiSecret]
+
+    ApiKeyStatus:
+      type: object
+      properties:
+        exchange:
+          type: string
+        hasKey:
+          type: boolean
+        maskedKey:
+          type: string
+        addedAt:
+          type: string
+          format: date-time
+      required: [exchange, hasKey]
+
+    ScanRecord:
+      type: object
+      properties:
+        id:
+          type: string
+        scannedAt:
+          type: string
+          format: date-time
+        opportunitiesFound:
+          type: integer
+        bestProfit:
+          type: number
+        symbol:
+          type: string
+        duration:
+          type: integer
+      required: [id, scannedAt, opportunitiesFound, bestProfit, duration]
+
+    ProfitDataPoint:
+      type: object
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+        bestOpportunityPercent:
+          type: number
+        avgOpportunityPercent:
+          type: number
+        opportunityCount:
+          type: integer
+      required: [timestamp, bestOpportunityPercent, avgOpportunityPercent, opportunityCount]
