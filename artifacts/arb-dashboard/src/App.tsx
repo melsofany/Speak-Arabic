@@ -10,6 +10,9 @@ import Dashboard from "./pages/dashboard";
 import Prices from "./pages/prices";
 import HistoryPage from "./pages/history";
 import Settings from "./pages/settings";
+import TriangularPage from "./pages/triangular";
+import MempoolPage from "./pages/mempool";
+import ListingsPage from "./pages/listings";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -24,6 +27,9 @@ function Router() {
     <Layout>
       <Switch>
         <Route path="/" component={Dashboard} />
+        <Route path="/triangular" component={TriangularPage} />
+        <Route path="/mempool" component={MempoolPage} />
+        <Route path="/listings" component={ListingsPage} />
         <Route path="/prices" component={Prices} />
         <Route path="/history" component={HistoryPage} />
         <Route path="/settings" component={Settings} />
