@@ -320,7 +320,7 @@ async function scanGateio(): Promise<void> {
 
 async function startDexScanner(): Promise<void> {
   try {
-    const rpcUrl = "https://rpc.ankr.com/eth";
+    const rpcUrl = "https://eth.llamarpc.com";
     const provider = new ethers.JsonRpcProvider(rpcUrl, undefined, {
       staticNetwork: ethers.Network.from(1),
     });
