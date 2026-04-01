@@ -19,7 +19,7 @@ export default function HistoryPage() {
   const { data: profitData } = useGetProfitHistory();
 
   return (
-    <div className="p-6 flex flex-col gap-6 h-full">
+    <div className="p-3 md:p-6 flex flex-col gap-4 md:gap-6 h-full">
       <div>
         <h1 className="text-xl font-semibold">{t("historyTitle")}</h1>
         <p className="text-sm text-muted-foreground mt-1">{t("historySubtitle")}</p>
@@ -78,8 +78,8 @@ export default function HistoryPage() {
         </ResponsiveContainer>
       </div>
 
-      {/* Table Section */}
-      <div className="border border-border bg-card rounded-md flex-1 overflow-hidden flex flex-col">
+      {/* Table – desktop */}
+      <div className="hidden md:flex border border-border bg-card rounded-md flex-1 overflow-hidden flex-col">
         <div className="p-4 border-b border-border bg-muted/20">
           <h3 className="text-sm font-semibold">{t("historyTitle")}</h3>
         </div>
@@ -97,16 +97,12 @@ export default function HistoryPage() {
             <tbody className="divide-y divide-border/50 text-sm">
               {!history || history.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="p-8 text-center text-muted-foreground">
-                    {t("noHistory")}
-                  </td>
+                  <td colSpan={5} className="p-8 text-center text-muted-foreground">{t("noHistory")}</td>
                 </tr>
               ) : (
                 history.map((record) => (
                   <tr key={record.id} className="hover:bg-muted/10 font-mono">
-                    <td className="p-3 text-muted-foreground">
-                      {format(new Date(record.scannedAt), "HH:mm:ss.SSS")}
-                    </td>
+                    <td className="p-3 text-muted-foreground">{format(new Date(record.scannedAt), "HH:mm:ss.SSS")}</td>
                     <td className="p-3 text-end">{record.opportunitiesFound}</td>
                     <td className="p-3 text-end">
                       <span className={record.bestProfit > 0 ? "text-green-500" : "text-muted-foreground"}>
@@ -114,15 +110,47 @@ export default function HistoryPage() {
                       </span>
                     </td>
                     <td className="p-3">{record.symbol || "—"}</td>
-                    <td className="p-3 text-end text-muted-foreground">
-                      {formatNumber(record.duration, 0)}ms
-                    </td>
+                    <td className="p-3 text-end text-muted-foreground">{formatNumber(record.duration, 0)}ms</td>
                   </tr>
                 ))
               )}
             </tbody>
           </table>
         </div>
+      </div>
+
+      {/* Cards – mobile */}
+      <div className="md:hidden space-y-2 pb-4">
+        {!history || history.length === 0 ? (
+          <div className="text-center text-muted-foreground py-10">{t("noHistory")}</div>
+        ) : (
+          history.map((record) => (
+            <div key={record.id} className="border border-border bg-card rounded-lg p-3 flex items-center justify-between gap-3">
+              <div className="flex flex-col gap-0.5">
+                <span className="font-mono text-xs text-muted-foreground">
+                  {format(new Date(record.scannedAt), "HH:mm:ss")}
+                </span>
+                <span className="text-xs font-mono text-foreground">{record.symbol || "—"}</span>
+              </div>
+              <div className="flex items-center gap-4 text-xs font-mono">
+                <div className="text-center">
+                  <div className="text-muted-foreground text-[10px]">{t("colOppsFound")}</div>
+                  <div>{record.opportunitiesFound}</div>
+                </div>
+                <div className="text-center">
+                  <div className="text-muted-foreground text-[10px]">{t("colBestProfit")}</div>
+                  <div className={record.bestProfit > 0 ? "text-green-500" : "text-muted-foreground"}>
+                    {formatPercent(record.bestProfit)}
+                  </div>
+                </div>
+                <div className="text-center">
+                  <div className="text-muted-foreground text-[10px]">{t("colDuration")}</div>
+                  <div className="text-muted-foreground">{formatNumber(record.duration, 0)}ms</div>
+                </div>
+              </div>
+            </div>
+          ))
+        )}
       </div>
     </div>
   );

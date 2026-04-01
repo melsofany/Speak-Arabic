@@ -71,16 +71,16 @@ export default function Settings() {
   if (isLoading) return null;
 
   return (
-    <div className="p-6 max-w-4xl">
-      <div className="mb-8">
-        <h1 className="text-xl font-semibold">{t("settingsTitle")}</h1>
+    <div className="p-3 md:p-6 max-w-4xl">
+      <div className="mb-6 md:mb-8">
+        <h1 className="text-lg md:text-xl font-semibold">{t("settingsTitle")}</h1>
         <p className="text-sm text-muted-foreground mt-1">{t("settingsSubtitle")}</p>
       </div>
 
-      <div className="grid gap-8">
+      <div className="grid gap-5 md:gap-8">
         {/* Scanner Settings */}
-        <section className="border border-border bg-card rounded-md p-6">
-          <div className="flex items-center justify-between mb-6">
+        <section className="border border-border bg-card rounded-md p-4 md:p-6">
+          <div className="flex items-center justify-between mb-4 md:mb-6">
             <h2 className="text-lg font-medium flex items-center gap-2">
               <RefreshCw className="w-5 h-5 text-primary" />
               {t("settingsTitle")}
@@ -125,8 +125,8 @@ export default function Settings() {
         </section>
 
         {/* API Keys */}
-        <section className="border border-border bg-card rounded-md p-6">
-          <div className="mb-6">
+        <section className="border border-border bg-card rounded-md p-4 md:p-6">
+          <div className="mb-4 md:mb-6">
             <h2 className="text-lg font-medium flex items-center gap-2">
               <Key className="w-5 h-5 text-primary" />
               {t("apiKeysTitle")}
@@ -134,14 +134,14 @@ export default function Settings() {
             <p className="text-sm text-muted-foreground">{t("apiKeysSubtitle")}</p>
           </div>
 
-          <div className="space-y-4 mb-8">
+          <div className="space-y-3 mb-6 md:mb-8">
             {settings?.apiKeys.map((key) => (
               <div
                 key={key.exchange}
                 className="flex items-center justify-between p-3 border border-border bg-background rounded-md"
               >
-                <div className="flex items-center gap-4">
-                  <span className="font-semibold w-24">{key.exchange}</span>
+                <div className="flex items-center gap-3 min-w-0">
+                  <span className="font-semibold w-20 shrink-0">{key.exchange}</span>
                   {key.hasKey ? (
                     <span className="font-mono text-sm text-muted-foreground">{key.maskedKey}</span>
                   ) : (

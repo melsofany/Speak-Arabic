@@ -87,7 +87,7 @@ export default function MempoolPage() {
   };
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="p-3 md:p-6 space-y-4 md:space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
@@ -113,7 +113,7 @@ export default function MempoolPage() {
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
         <StatCard label={t("totalDetected")} value={stats?.totalDetected ?? 0} />
         <StatCard label={t("recentEvents")} value={stats?.recentCount ?? 0} />
         <StatCard
@@ -130,7 +130,7 @@ export default function MempoolPage() {
 
       {/* Event type breakdown */}
       {stats?.byType && Object.keys(stats.byType).length > 0 && (
-        <div className="grid grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           {(Object.keys(EVENT_COLORS) as MempoolEventType[]).map((type) => {
             const { color, bgColor } = EVENT_COLORS[type];
             const Icon = EVENT_ICONS[type];

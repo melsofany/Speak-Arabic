@@ -77,11 +77,11 @@ export default function TriangularPage() {
   const profitable = opps?.filter((o) => o.netProfitPercent > 0) ?? [];
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="p-3 md:p-6 space-y-4 md:space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-xl font-semibold flex items-center gap-2">
+          <h1 className="text-lg md:text-xl font-semibold flex items-center gap-2">
             <Triangle className="w-5 h-5 text-primary" />
             {t("triangularTitle")}
           </h1>
@@ -97,7 +97,7 @@ export default function TriangularPage() {
       </div>
 
       {/* Stats row */}
-      <div className="grid grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
         <StatCard label={t("totalLoops")} value={opps?.length ?? 0} />
         <StatCard label={t("profitableLoops")} value={profitable.length} highlight />
         <StatCard
@@ -114,7 +114,7 @@ export default function TriangularPage() {
 
       {/* WS Status row */}
       {summary?.wsStatus && (
-        <div className="grid grid-cols-6 gap-2">
+        <div className="grid grid-cols-3 md:grid-cols-6 gap-2">
           {summary.wsStatus.map((ws) => (
             <div key={ws.exchange} className="border border-border rounded-md p-2 bg-card text-xs">
               <div className="flex items-center gap-1 mb-1">
@@ -141,8 +141,8 @@ export default function TriangularPage() {
         </div>
       )}
 
-      {/* Table */}
-      <div className="rounded-md border border-border bg-card overflow-hidden">
+      {/* Table – desktop */}
+      <div className="hidden md:block rounded-md border border-border bg-card overflow-hidden">
         <table className="w-full text-left border-collapse">
           <thead>
             <tr className="border-b border-border text-xs uppercase tracking-wider text-muted-foreground bg-muted/30">
@@ -168,18 +168,13 @@ export default function TriangularPage() {
               </tr>
             ) : opps?.length === 0 ? (
               <tr>
-                <td colSpan={8} className="p-8 text-center text-muted-foreground">
-                  {t("wsWarmingUp")}
-                </td>
+                <td colSpan={8} className="p-8 text-center text-muted-foreground">{t("wsWarmingUp")}</td>
               </tr>
             ) : (
               opps?.slice(0, 50).map((opp) => (
                 <tr
                   key={opp.id}
-                  className={cn(
-                    "hover:bg-muted/20 transition-colors",
-                    opp.netProfitPercent > 0 && "bg-emerald-500/5",
-                  )}
+                  className={cn("hover:bg-muted/20 transition-colors", opp.netProfitPercent > 0 && "bg-emerald-500/5")}
                 >
                   <td className="p-3">
                     <span className={cn("font-mono font-medium uppercase text-xs", exchangeColor(opp.exchange))}>
@@ -190,12 +185,8 @@ export default function TriangularPage() {
                     <div className="flex items-center gap-1 text-xs text-muted-foreground flex-wrap">
                       {opp.loopPath.split(" → ").map((step, i, arr) => (
                         <span key={i} className="flex items-center gap-1">
-                          <span className={i === 0 || i === arr.length - 1 ? "text-foreground font-medium" : ""}>
-                            {step}
-                          </span>
-                          {i < arr.length - 1 && (
-                            <ArrowRight className="w-3 h-3 shrink-0 text-muted-foreground/50" />
-                          )}
+                          <span className={i === 0 || i === arr.length - 1 ? "text-foreground font-medium" : ""}>{step}</span>
+                          {i < arr.length - 1 && <ArrowRight className="w-3 h-3 shrink-0 text-muted-foreground/50" />}
                         </span>
                       ))}
                     </div>
@@ -203,16 +194,11 @@ export default function TriangularPage() {
                   <td className="p-3 text-xs text-muted-foreground font-mono">
                     {opp.leg1Pair} / {opp.leg2Pair} / {opp.leg3Pair}
                   </td>
-                  <td className="p-3 text-end font-mono text-xs text-muted-foreground">
-                    {opp.grossProfitPercent.toFixed(4)}%
-                  </td>
-                  <td className="p-3 text-end font-mono text-xs text-red-400">
-                    -{opp.feePercent.toFixed(3)}%
-                  </td>
+                  <td className="p-3 text-end font-mono text-xs text-muted-foreground">{opp.grossProfitPercent.toFixed(4)}%</td>
+                  <td className="p-3 text-end font-mono text-xs text-red-400">-{opp.feePercent.toFixed(3)}%</td>
                   <td className="p-3 text-end">
                     <span className={cn("font-mono font-semibold", profitColor(opp.netProfitPercent))}>
-                      {opp.netProfitPercent > 0 ? "+" : ""}
-                      {opp.netProfitPercent.toFixed(4)}%
+                      {opp.netProfitPercent > 0 ? "+" : ""}{opp.netProfitPercent.toFixed(4)}%
                     </span>
                   </td>
                   <td className="p-3 text-end">
@@ -230,6 +216,62 @@ export default function TriangularPage() {
             )}
           </tbody>
         </table>
+      </div>
+
+      {/* Cards – mobile */}
+      <div className="md:hidden space-y-3">
+        {isLoading && !opps ? (
+          Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="border border-border bg-card rounded-lg h-24 animate-pulse" />
+          ))
+        ) : opps?.length === 0 ? (
+          <div className="text-center text-muted-foreground py-10">{t("wsWarmingUp")}</div>
+        ) : (
+          opps?.slice(0, 30).map((opp) => (
+            <div
+              key={opp.id}
+              className={cn(
+                "border border-border bg-card rounded-lg p-3 space-y-2",
+                opp.netProfitPercent > 0 && "border-emerald-500/30 bg-emerald-500/5",
+              )}
+            >
+              <div className="flex items-center justify-between">
+                <span className={cn("font-mono font-bold uppercase text-sm", exchangeColor(opp.exchange))}>
+                  {opp.exchange}
+                </span>
+                <Badge variant="outline" className={cn("text-[10px]", riskColor(opp.riskLevel))}>
+                  {opp.riskLevel.toUpperCase()}
+                </Badge>
+              </div>
+              <div className="flex items-center gap-1 text-xs text-muted-foreground flex-wrap">
+                {opp.loopPath.split(" → ").map((step, i, arr) => (
+                  <span key={i} className="flex items-center gap-1">
+                    <span className={i === 0 || i === arr.length - 1 ? "text-foreground font-medium" : ""}>{step}</span>
+                    {i < arr.length - 1 && <ArrowRight className="w-3 h-3 shrink-0 opacity-40" />}
+                  </span>
+                ))}
+              </div>
+              <div className="grid grid-cols-3 gap-2 pt-1 border-t border-border/50 text-xs font-mono">
+                <div>
+                  <div className="text-muted-foreground mb-0.5">{t("colNetProfit")}</div>
+                  <div className={cn("font-semibold", profitColor(opp.netProfitPercent))}>
+                    {opp.netProfitPercent > 0 ? "+" : ""}{opp.netProfitPercent.toFixed(4)}%
+                  </div>
+                </div>
+                <div>
+                  <div className="text-muted-foreground mb-0.5">{t("colEstUsd")}</div>
+                  <div className={cn(profitColor(opp.estimatedProfitUsd))}>
+                    {opp.estimatedProfitUsd > 0 ? "+" : ""}${opp.estimatedProfitUsd.toFixed(2)}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-muted-foreground mb-0.5">{t("colFees")}</div>
+                  <div className="text-red-400">-{opp.feePercent.toFixed(3)}%</div>
+                </div>
+              </div>
+            </div>
+          ))
+        )}
       </div>
 
       {/* Info box */}
