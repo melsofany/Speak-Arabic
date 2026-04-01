@@ -7,6 +7,9 @@ import historyRouter from "./history";
 import triangularRouter from "./triangular";
 import mempoolRouter from "./mempool";
 import listingsRouter from "./listings";
+import executionRouter from "./execution";
+import dexRouter from "./dex";
+import analysisRouter from "./analysis";
 
 const router: IRouter = Router();
 
@@ -18,5 +21,8 @@ router.use("/history", historyRouter);
 router.use("/triangular", triangularRouter);
 router.use("/mempool", mempoolRouter);
 router.use("/listings", listingsRouter);
+router.use("/execution", executionRouter);
+router.use("/dex", dexRouter);
+router.use("/analysis", analysisRouter);
 
 export default router;
