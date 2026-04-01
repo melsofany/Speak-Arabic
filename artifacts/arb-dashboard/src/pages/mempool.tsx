@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { cn } from "../lib/format";
 import { Eye, AlertTriangle, Zap, Activity, TrendingUp, Shield } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { useI18n } from "../lib/i18n";
 
 const API = import.meta.env.BASE_URL.replace(/\/$/, "") + "/api";
 
@@ -32,45 +33,39 @@ type MempoolStats = {
   topOpportunityUsd: number;
 };
 
-const EVENT_META: Record<MempoolEventType, { label: string; icon: React.ElementType; color: string; bgColor: string }> = {
-  large_swap: {
-    label: "Large Swap",
-    icon: TrendingUp,
-    color: "text-orange-400",
-    bgColor: "bg-orange-400/10 border-orange-400/30",
-  },
-  new_liquidity: {
-    label: "New Liquidity",
-    icon: Zap,
-    color: "text-emerald-400",
-    bgColor: "bg-emerald-400/10 border-emerald-400/30",
-  },
-  large_transfer: {
-    label: "Large Transfer",
-    icon: Activity,
-    color: "text-blue-400",
-    bgColor: "bg-blue-400/10 border-blue-400/30",
-  },
-  potential_sandwich: {
-    label: "Sandwich Target",
-    icon: AlertTriangle,
-    color: "text-red-400",
-    bgColor: "bg-red-400/10 border-red-400/30",
-  },
+const EVENT_ICONS: Record<MempoolEventType, React.ElementType> = {
+  large_swap: TrendingUp,
+  new_liquidity: Zap,
+  large_transfer: Activity,
+  potential_sandwich: AlertTriangle,
+};
+
+const EVENT_COLORS: Record<MempoolEventType, { color: string; bgColor: string }> = {
+  large_swap: { color: "text-orange-400", bgColor: "bg-orange-400/10 border-orange-400/30" },
+  new_liquidity: { color: "text-emerald-400", bgColor: "bg-emerald-400/10 border-emerald-400/30" },
+  large_transfer: { color: "text-blue-400", bgColor: "bg-blue-400/10 border-blue-400/30" },
+  potential_sandwich: { color: "text-red-400", bgColor: "bg-red-400/10 border-red-400/30" },
 };
 
 function shortAddress(addr: string) {
   return `${addr.slice(0, 6)}…${addr.slice(-4)}`;
 }
 
-function timeAgo(dateStr: string) {
+function timeAgo(dateStr: string, lang: string) {
   const diff = (Date.now() - new Date(dateStr).getTime()) / 1000;
+  if (lang === "ar") {
+    if (diff < 60) return `منذ ${Math.round(diff)} ث`;
+    if (diff < 3600) return `منذ ${Math.round(diff / 60)} د`;
+    return `منذ ${Math.round(diff / 3600)} س`;
+  }
   if (diff < 60) return `${Math.round(diff)}s ago`;
   if (diff < 3600) return `${Math.round(diff / 60)}m ago`;
   return `${Math.round(diff / 3600)}h ago`;
 }
 
 export default function MempoolPage() {
+  const { t, te, lang } = useI18n();
+
   const { data: stats } = useQuery<MempoolStats>({
     queryKey: ["mempool-stats"],
     queryFn: () => fetch(`${API}/mempool/stats`).then((r) => r.json()),
@@ -85,6 +80,12 @@ export default function MempoolPage() {
 
   const isConnected = stats?.status === "live";
 
+  const getStatusLabel = (status?: string) => {
+    if (status === "live") return t("statusLive");
+    if (status === "error") return t("statusError");
+    return t("statusConnecting");
+  };
+
   return (
     <div className="p-6 space-y-6">
       {/* Header */}
@@ -92,31 +93,36 @@ export default function MempoolPage() {
         <div>
           <h1 className="text-xl font-semibold flex items-center gap-2">
             <Eye className="w-5 h-5 text-primary" />
-            Mempool Monitor
+            {t("mempoolTitle")}
           </h1>
-          <p className="text-xs text-muted-foreground mt-1">
-            Real-time Ethereum pending transactions — detect opportunities before they confirm
-          </p>
+          <p className="text-xs text-muted-foreground mt-1">{t("mempoolSubtitle")}</p>
         </div>
         <div className="flex items-center gap-2 text-xs">
-          <div className={cn("w-2 h-2 rounded-full", isConnected ? "bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.6)]" : "bg-yellow-400")} />
+          <div
+            className={cn(
+              "w-2 h-2 rounded-full",
+              isConnected
+                ? "bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.6)]"
+                : "bg-yellow-400",
+            )}
+          />
           <span className={isConnected ? "text-emerald-400" : "text-yellow-400"}>
-            {isConnected ? "Connected to Ethereum Node" : stats?.status ?? "Connecting…"}
+            {getStatusLabel(stats?.status)}
           </span>
         </div>
       </div>
 
       {/* Stats */}
       <div className="grid grid-cols-4 gap-4">
-        <StatCard label="Total Detected" value={stats?.totalDetected ?? 0} />
-        <StatCard label="Recent Events" value={stats?.recentCount ?? 0} />
+        <StatCard label={t("totalDetected")} value={stats?.totalDetected ?? 0} />
+        <StatCard label={t("recentEvents")} value={stats?.recentCount ?? 0} />
         <StatCard
-          label="Top Opportunity"
+          label={t("topOpportunity")}
           value={`$${stats?.topOpportunityUsd?.toFixed(2) ?? "0.00"}`}
           highlight={!!stats?.topOpportunityUsd && stats.topOpportunityUsd > 0}
         />
         <StatCard
-          label="Actionable Events"
+          label={t("actionableEvents")}
           value={events?.filter((e) => e.actionable).length ?? 0}
           highlight
         />
@@ -125,15 +131,17 @@ export default function MempoolPage() {
       {/* Event type breakdown */}
       {stats?.byType && Object.keys(stats.byType).length > 0 && (
         <div className="grid grid-cols-4 gap-3">
-          {(Object.entries(EVENT_META) as [MempoolEventType, typeof EVENT_META[MempoolEventType]][]).map(([type, meta]) => {
+          {(Object.keys(EVENT_COLORS) as MempoolEventType[]).map((type) => {
+            const { color, bgColor } = EVENT_COLORS[type];
+            const Icon = EVENT_ICONS[type];
             const count = stats.byType[type] ?? 0;
-            const Icon = meta.icon;
+            const label = te("eventTypes", type);
             return (
-              <div key={type} className={cn("border rounded-md p-3 flex items-center gap-3", meta.bgColor)}>
-                <Icon className={cn("w-4 h-4 shrink-0", meta.color)} />
+              <div key={type} className={cn("border rounded-md p-3 flex items-center gap-3", bgColor)}>
+                <Icon className={cn("w-4 h-4 shrink-0", color)} />
                 <div>
-                  <div className="text-xs text-muted-foreground">{meta.label}</div>
-                  <div className={cn("font-mono font-semibold", meta.color)}>{count}</div>
+                  <div className="text-xs text-muted-foreground">{label}</div>
+                  <div className={cn("font-mono font-semibold", color)}>{count}</div>
                 </div>
               </div>
             );
@@ -144,28 +152,21 @@ export default function MempoolPage() {
       {/* Events feed */}
       <div className="rounded-md border border-border bg-card overflow-hidden">
         <div className="px-4 py-3 border-b border-border flex items-center justify-between">
-          <span className="text-sm font-medium">Live Event Feed</span>
-          <span className="text-xs text-muted-foreground">
-            Auto-refreshes every 3s
-          </span>
+          <span className="text-sm font-medium">{t("liveEventFeed")}</span>
+          <span className="text-xs text-muted-foreground">{t("autoRefreshEvery3s")}</span>
         </div>
         {!events || events.length === 0 ? (
           <div className="p-8 text-center text-muted-foreground">
             <Eye className="w-8 h-8 mx-auto mb-3 opacity-30" />
-            <p className="text-sm">
-              {isConnected
-                ? "Monitoring mempool... events will appear here"
-                : "Connecting to Ethereum node…"}
-            </p>
-            <p className="text-xs mt-1">
-              Large swaps (&gt;$50k), new liquidity, and sandwich targets will be highlighted
-            </p>
+            <p className="text-sm">{t("connectingNode")}</p>
+            <p className="text-xs mt-1">{t("connectingNodeSub")}</p>
           </div>
         ) : (
           <div className="divide-y divide-border/50">
             {events.map((ev) => {
-              const meta = EVENT_META[ev.type];
-              const Icon = meta.icon;
+              const { color, bgColor } = EVENT_COLORS[ev.type];
+              const Icon = EVENT_ICONS[ev.type];
+              const label = te("eventTypes", ev.type);
               return (
                 <div
                   key={ev.id}
@@ -174,32 +175,32 @@ export default function MempoolPage() {
                     ev.actionable && "bg-emerald-500/5",
                   )}
                 >
-                  <div className={cn("mt-0.5 p-1.5 rounded-md border shrink-0", meta.bgColor)}>
-                    <Icon className={cn("w-3 h-3", meta.color)} />
+                  <div className={cn("mt-0.5 p-1.5 rounded-md border shrink-0", bgColor)}>
+                    <Icon className={cn("w-3 h-3", color)} />
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <Badge variant="outline" className={cn("text-xs", meta.bgColor, meta.color)}>
-                        {meta.label}
+                      <Badge variant="outline" className={cn("text-xs", bgColor, color)}>
+                        {label}
                       </Badge>
                       <span className="text-xs font-mono text-muted-foreground">{ev.protocol}</span>
                       {ev.actionable && (
                         <Badge variant="outline" className="text-xs text-emerald-400 border-emerald-400/30 bg-emerald-400/10">
-                          ACTIONABLE
+                          {t("actionable").toUpperCase()}
                         </Badge>
                       )}
-                      <span className="text-xs text-muted-foreground ml-auto shrink-0">
-                        {timeAgo(ev.detectedAt)}
+                      <span className="text-xs text-muted-foreground ms-auto shrink-0">
+                        {timeAgo(ev.detectedAt, lang)}
                       </span>
                     </div>
                     <p className="text-xs text-foreground mt-1">{ev.description}</p>
-                    <div className="flex items-center gap-4 mt-1 text-xs text-muted-foreground font-mono">
-                      <span>From: {shortAddress(ev.from)}</span>
+                    <div className="flex items-center gap-4 mt-1 text-xs text-muted-foreground font-mono flex-wrap">
+                      <span>{shortAddress(ev.from)}</span>
                       <span>{ev.valueEth.toFixed(4)} ETH</span>
                       <span>{ev.gasPrice.toFixed(1)} gwei</span>
                       {ev.estimatedOpportunityUsd > 0 && (
                         <span className="text-emerald-400">
-                          ~${ev.estimatedOpportunityUsd.toFixed(2)} opp.
+                          ~${ev.estimatedOpportunityUsd.toFixed(2)}
                         </span>
                       )}
                       <a
@@ -222,14 +223,12 @@ export default function MempoolPage() {
       {/* Info */}
       <div className="border border-border/50 rounded-md p-4 bg-card/50 text-xs text-muted-foreground space-y-1">
         <p className="font-medium text-foreground flex items-center gap-1">
-          <Shield className="w-3 h-3" /> MEV Strategy Reference
+          <Shield className="w-3 h-3" /> {t("mevReference")}
         </p>
-        <p>Large Swap detected → opportunity to front-run or back-run the price impact.</p>
-        <p>New Liquidity → potential sniper opportunity (buy immediately after liquidity goes live).</p>
-        <p>Sandwich Target → identifies transactions susceptible to sandwich attacks.</p>
-        <p className="text-yellow-400">
-          Note: Execution requires Flashbots bundle submission. API keys + Ethereum wallet required.
-        </p>
+        <p>{t("mevLine1")}</p>
+        <p>{t("mevLine2")}</p>
+        <p>{t("mevLine3")}</p>
+        <p className="text-yellow-400">{t("mevNote")}</p>
       </div>
     </div>
   );

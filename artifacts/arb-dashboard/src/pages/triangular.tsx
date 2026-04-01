@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { cn } from "../lib/format";
 import { ArrowRight, Zap, Triangle, Wifi, WifiOff } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { useI18n } from "../lib/i18n";
 
 const API = import.meta.env.BASE_URL.replace(/\/$/, "") + "/api";
 
@@ -59,6 +60,8 @@ function exchangeColor(ex: string) {
 }
 
 export default function TriangularPage() {
+  const { t } = useI18n();
+
   const { data: opps, isLoading } = useQuery<TriOpp[]>({
     queryKey: ["triangular-scan"],
     queryFn: () => fetch(`${API}/triangular/scan`).then((r) => r.json()),
@@ -80,32 +83,30 @@ export default function TriangularPage() {
         <div>
           <h1 className="text-xl font-semibold flex items-center gap-2">
             <Triangle className="w-5 h-5 text-primary" />
-            Triangular Arbitrage
+            {t("triangularTitle")}
           </h1>
-          <p className="text-xs text-muted-foreground mt-1">
-            Intra-exchange 3-leg loops — no transfer fees, instant execution
-          </p>
+          <p className="text-xs text-muted-foreground mt-1">{t("triangularSubtitle")}</p>
         </div>
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
           <span className="relative flex h-2 w-2">
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75" />
             <span className="relative inline-flex rounded-full h-2 w-2 bg-primary" />
           </span>
-          Real-time via WebSocket
+          {t("realtimeWs")}
         </div>
       </div>
 
       {/* Stats row */}
       <div className="grid grid-cols-4 gap-4">
-        <StatCard label="Total Loops" value={opps?.length ?? 0} />
-        <StatCard label="Profitable Loops" value={profitable.length} highlight />
+        <StatCard label={t("totalLoops")} value={opps?.length ?? 0} />
+        <StatCard label={t("profitableLoops")} value={profitable.length} highlight />
         <StatCard
-          label="Best Net Profit"
+          label={t("bestNetProfit")}
           value={`${opps?.[0]?.netProfitPercent?.toFixed(4) ?? "0.0000"}%`}
           highlight={profitable.length > 0}
         />
         <StatCard
-          label="Best USD Profit"
+          label={t("bestUsdProfit")}
           value={`$${opps?.[0]?.estimatedProfitUsd?.toFixed(2) ?? "0.00"}`}
           highlight={profitable.length > 0}
         />
@@ -115,10 +116,7 @@ export default function TriangularPage() {
       {summary?.wsStatus && (
         <div className="grid grid-cols-6 gap-2">
           {summary.wsStatus.map((ws) => (
-            <div
-              key={ws.exchange}
-              className="border border-border rounded-md p-2 bg-card text-xs"
-            >
+            <div key={ws.exchange} className="border border-border rounded-md p-2 bg-card text-xs">
               <div className="flex items-center gap-1 mb-1">
                 {ws.status === "live" ? (
                   <Wifi className="w-3 h-3 text-emerald-400" />
@@ -130,7 +128,7 @@ export default function TriangularPage() {
                 </span>
               </div>
               <div className="text-muted-foreground">
-                {ws.symbolCount} syms
+                {ws.symbolCount} {t("syms")}
               </div>
               {ws.status === "live" && (
                 <div className="text-emerald-400">{ws.avgLatencyMs}ms</div>
@@ -148,14 +146,14 @@ export default function TriangularPage() {
         <table className="w-full text-left border-collapse">
           <thead>
             <tr className="border-b border-border text-xs uppercase tracking-wider text-muted-foreground bg-muted/30">
-              <th className="p-3 font-medium">Exchange</th>
-              <th className="p-3 font-medium">Loop Path</th>
-              <th className="p-3 font-medium">Legs</th>
-              <th className="p-3 font-medium text-right">Gross</th>
-              <th className="p-3 font-medium text-right">Fees</th>
-              <th className="p-3 font-medium text-right">Net Profit</th>
-              <th className="p-3 font-medium text-right">Est. USD</th>
-              <th className="p-3 font-medium">Risk</th>
+              <th className="p-3 font-medium">{t("colExchange")}</th>
+              <th className="p-3 font-medium">{t("colLoopPath")}</th>
+              <th className="p-3 font-medium">{t("colLegs")}</th>
+              <th className="p-3 font-medium text-end">{t("colGross")}</th>
+              <th className="p-3 font-medium text-end">{t("colFees")}</th>
+              <th className="p-3 font-medium text-end">{t("colNetProfit")}</th>
+              <th className="p-3 font-medium text-end">{t("colEstUsd")}</th>
+              <th className="p-3 font-medium">{t("colRisk")}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border/50 text-sm">
@@ -164,14 +162,14 @@ export default function TriangularPage() {
                 <td colSpan={8} className="p-8 text-center text-muted-foreground">
                   <div className="flex items-center justify-center gap-2">
                     <Zap className="w-4 h-4 animate-pulse text-primary" />
-                    Scanning triangular loops via WebSocket...
+                    {t("scanningTriangular")}
                   </div>
                 </td>
               </tr>
             ) : opps?.length === 0 ? (
               <tr>
                 <td colSpan={8} className="p-8 text-center text-muted-foreground">
-                  WebSocket streams warming up... loops will appear shortly.
+                  {t("wsWarmingUp")}
                 </td>
               </tr>
             ) : (
@@ -189,13 +187,15 @@ export default function TriangularPage() {
                     </span>
                   </td>
                   <td className="p-3">
-                    <div className="flex items-center gap-1 text-xs text-muted-foreground">
+                    <div className="flex items-center gap-1 text-xs text-muted-foreground flex-wrap">
                       {opp.loopPath.split(" → ").map((step, i, arr) => (
                         <span key={i} className="flex items-center gap-1">
                           <span className={i === 0 || i === arr.length - 1 ? "text-foreground font-medium" : ""}>
                             {step}
                           </span>
-                          {i < arr.length - 1 && <ArrowRight className="w-3 h-3 shrink-0 text-muted-foreground/50" />}
+                          {i < arr.length - 1 && (
+                            <ArrowRight className="w-3 h-3 shrink-0 text-muted-foreground/50" />
+                          )}
                         </span>
                       ))}
                     </div>
@@ -203,19 +203,19 @@ export default function TriangularPage() {
                   <td className="p-3 text-xs text-muted-foreground font-mono">
                     {opp.leg1Pair} / {opp.leg2Pair} / {opp.leg3Pair}
                   </td>
-                  <td className="p-3 text-right font-mono text-xs text-muted-foreground">
+                  <td className="p-3 text-end font-mono text-xs text-muted-foreground">
                     {opp.grossProfitPercent.toFixed(4)}%
                   </td>
-                  <td className="p-3 text-right font-mono text-xs text-red-400">
+                  <td className="p-3 text-end font-mono text-xs text-red-400">
                     -{opp.feePercent.toFixed(3)}%
                   </td>
-                  <td className="p-3 text-right">
+                  <td className="p-3 text-end">
                     <span className={cn("font-mono font-semibold", profitColor(opp.netProfitPercent))}>
                       {opp.netProfitPercent > 0 ? "+" : ""}
                       {opp.netProfitPercent.toFixed(4)}%
                     </span>
                   </td>
-                  <td className="p-3 text-right">
+                  <td className="p-3 text-end">
                     <span className={cn("font-mono text-xs", profitColor(opp.estimatedProfitUsd))}>
                       {opp.estimatedProfitUsd > 0 ? "+" : ""}${opp.estimatedProfitUsd.toFixed(2)}
                     </span>
@@ -234,10 +234,10 @@ export default function TriangularPage() {
 
       {/* Info box */}
       <div className="border border-border/50 rounded-md p-4 bg-card/50 text-xs text-muted-foreground space-y-1">
-        <p className="font-medium text-foreground">How Triangular Arbitrage Works</p>
-        <p>USDT → Asset A → Asset B → USDT, all on the same exchange in 3 sequential trades.</p>
-        <p>No network transfer required → lower latency, no withdrawal fees.</p>
-        <p>Fee impact: 3× taker fee (e.g. 0.3% total on OKX) applied to net profit calculation.</p>
+        <p className="font-medium text-foreground">{t("howTriangularWorks")}</p>
+        <p>{t("triExplain1")}</p>
+        <p>{t("triExplain2")}</p>
+        <p>{t("triExplain3")}</p>
       </div>
     </div>
   );

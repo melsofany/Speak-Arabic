@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { cn } from "../lib/format";
 import { Crosshair, Clock, Zap, Globe, CheckCircle, AlertCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { useI18n } from "../lib/i18n";
 
 const API = import.meta.env.BASE_URL.replace(/\/$/, "") + "/api";
 
@@ -41,30 +42,30 @@ const SOURCE_COLORS: Record<string, string> = {
   "Uniswap V3": "text-fuchsia-400 border-fuchsia-400/30 bg-fuchsia-400/10",
 };
 
-const STATUS_META: Record<string, { label: string; color: string }> = {
-  announced: { label: "Announced", color: "text-blue-400" },
-  pre_listing: { label: "Pre-Listing", color: "text-yellow-400" },
-  just_listed: { label: "Just Listed!", color: "text-emerald-400" },
-  trading: { label: "Trading", color: "text-emerald-400" },
-};
-
-function timeAgo(dateStr: string) {
+function timeAgo(dateStr: string, lang: string) {
   const diff = (Date.now() - new Date(dateStr).getTime()) / 1000;
+  if (lang === "ar") {
+    if (diff < 60) return `منذ ${Math.round(diff)} ث`;
+    if (diff < 3600) return `منذ ${Math.round(diff / 60)} د`;
+    return `منذ ${Math.round(diff / 3600)} س`;
+  }
   if (diff < 60) return `${Math.round(diff)}s ago`;
   if (diff < 3600) return `${Math.round(diff / 60)}m ago`;
   return `${Math.round(diff / 3600)}h ago`;
 }
 
-function formatCountdown(minutes: number | null) {
-  if (minutes === null) return "Unknown";
-  if (minutes <= 0) return "NOW";
-  if (minutes < 60) return `${minutes}m`;
+function formatCountdown(minutes: number | null, lang: string) {
+  if (minutes === null) return lang === "ar" ? "غير معروف" : "Unknown";
+  if (minutes <= 0) return lang === "ar" ? "الآن" : "NOW";
+  if (minutes < 60) return `${minutes}${lang === "ar" ? "د" : "m"}`;
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
-  return `${h}h ${m}m`;
+  return lang === "ar" ? `${h}س ${m}د` : `${h}h ${m}m`;
 }
 
 export default function ListingsPage() {
+  const { t, lang } = useI18n();
+
   const { data: stats } = useQuery<ListingStats>({
     queryKey: ["listing-stats"],
     queryFn: () => fetch(`${API}/listings/stats`).then((r) => r.json()),
@@ -76,6 +77,16 @@ export default function ListingsPage() {
     queryFn: () => fetch(`${API}/listings?limit=50`).then((r) => r.json()),
     refetchInterval: 10000,
   });
+
+  const getStatusMeta = (status: string): { label: string; color: string } => {
+    const map: Record<string, { label: string; color: string }> = {
+      announced: { label: t("statusAnnounced"), color: "text-blue-400" },
+      pre_listing: { label: t("statusPreListing"), color: "text-yellow-400" },
+      just_listed: { label: t("statusJustListed"), color: "text-emerald-400" },
+      trading: { label: t("statusTrading"), color: "text-emerald-400" },
+    };
+    return map[status] ?? { label: status, color: "text-muted-foreground" };
+  };
 
   const sniperReady = listings?.filter((l) => l.sniperReady) ?? [];
   const upcoming = listings?.filter(
@@ -89,27 +100,25 @@ export default function ListingsPage() {
         <div>
           <h1 className="text-xl font-semibold flex items-center gap-2">
             <Crosshair className="w-5 h-5 text-primary" />
-            New Listing Sniper
+            {t("listingsTitle")}
           </h1>
-          <p className="text-xs text-muted-foreground mt-1">
-            Detects new tokens the moment they are listed on CEX or DEX — be first to trade
-          </p>
+          <p className="text-xs text-muted-foreground mt-1">{t("listingsSubtitle")}</p>
         </div>
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
           <span className="relative flex h-2 w-2">
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75" />
             <span className="relative inline-flex rounded-full h-2 w-2 bg-primary" />
           </span>
-          Scanning 5 CEX + 2 DEX sources
+          {t("scanning5cex")}
         </div>
       </div>
 
       {/* Stats */}
       <div className="grid grid-cols-4 gap-4">
-        <StatCard label="Total Detected" value={stats?.totalFound ?? 0} />
-        <StatCard label="Sniper Ready" value={stats?.sniperReadyCount ?? 0} highlight />
-        <StatCard label="Upcoming" value={stats?.upcomingCount ?? 0} />
-        <StatCard label="Recent" value={stats?.recentCount ?? 0} />
+        <StatCard label={t("totalDetected")} value={stats?.totalFound ?? 0} />
+        <StatCard label={t("sniperReady")} value={stats?.sniperReadyCount ?? 0} highlight />
+        <StatCard label={t("upcoming")} value={stats?.upcomingCount ?? 0} />
+        <StatCard label={t("recent")} value={stats?.recentCount ?? 0} />
       </div>
 
       {/* Source breakdown */}
@@ -133,7 +142,7 @@ export default function ListingsPage() {
           <div className="flex items-center gap-2 mb-3">
             <Zap className="w-4 h-4 text-emerald-400" />
             <span className="text-sm font-semibold text-emerald-400">
-              Sniper Ready — {sniperReady.length} token(s) available now
+              {t("sniperReadySection").replace("{n}", String(sniperReady.length))}
             </span>
           </div>
           <div className="space-y-2">
@@ -151,7 +160,7 @@ export default function ListingsPage() {
                     rel="noopener noreferrer"
                     className="text-primary hover:underline shrink-0"
                   >
-                    Contract ↗
+                    {t("contract")}
                   </a>
                 )}
               </div>
@@ -166,7 +175,7 @@ export default function ListingsPage() {
           <div className="flex items-center gap-2 mb-3">
             <Clock className="w-4 h-4 text-yellow-400" />
             <span className="text-sm font-semibold text-yellow-400">
-              Upcoming Listings — {upcoming.length} token(s) scheduled
+              {t("upcomingSection").replace("{n}", String(upcoming.length))}
             </span>
           </div>
           <div className="space-y-2">
@@ -177,11 +186,11 @@ export default function ListingsPage() {
                 </Badge>
                 <span className="font-mono font-bold text-foreground">{l.symbol}</span>
                 <span className="text-yellow-400 font-mono">
-                  T-{formatCountdown(l.minutesUntilListing)}
+                  T-{formatCountdown(l.minutesUntilListing, lang)}
                 </span>
                 {l.listingTime && (
                   <span className="text-muted-foreground">
-                    {new Date(l.listingTime).toLocaleString()}
+                    {new Date(l.listingTime).toLocaleString(lang === "ar" ? "ar-SA" : "en-US")}
                   </span>
                 )}
               </div>
@@ -193,34 +202,32 @@ export default function ListingsPage() {
       {/* All Listings Table */}
       <div className="rounded-md border border-border bg-card overflow-hidden">
         <div className="px-4 py-3 border-b border-border flex items-center justify-between">
-          <span className="text-sm font-medium">All Detected Listings</span>
-          <span className="text-xs text-muted-foreground">Refreshes every 30s</span>
+          <span className="text-sm font-medium">{t("allDetectedListings")}</span>
+          <span className="text-xs text-muted-foreground">{t("refreshesEvery30s")}</span>
         </div>
 
         {!listings || listings.length === 0 ? (
           <div className="p-8 text-center text-muted-foreground">
             <Globe className="w-8 h-8 mx-auto mb-3 opacity-30" />
-            <p className="text-sm">Scanning exchanges for new listings…</p>
-            <p className="text-xs mt-1">
-              Monitoring OKX, KuCoin, MEXC, Bybit, Gate.io, Uniswap V2 & V3
-            </p>
+            <p className="text-sm">{t("scanningExchanges")}</p>
+            <p className="text-xs mt-1">{t("scanningExchangesSub")}</p>
           </div>
         ) : (
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-border text-xs uppercase tracking-wider text-muted-foreground bg-muted/30">
-                <th className="p-3 font-medium">Source</th>
-                <th className="p-3 font-medium">Symbol</th>
-                <th className="p-3 font-medium">Status</th>
-                <th className="p-3 font-medium">Countdown</th>
-                <th className="p-3 font-medium">Sniper</th>
-                <th className="p-3 font-medium">Detected</th>
-                <th className="p-3 font-medium">Notes</th>
+                <th className="p-3 font-medium">{t("colSource")}</th>
+                <th className="p-3 font-medium">{t("colSymbol")}</th>
+                <th className="p-3 font-medium">{t("colStatus")}</th>
+                <th className="p-3 font-medium">{t("colCountdown")}</th>
+                <th className="p-3 font-medium">{t("colSniper")}</th>
+                <th className="p-3 font-medium">{t("colDetected")}</th>
+                <th className="p-3 font-medium">{t("colNotes")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border/50 text-sm">
               {listings.map((l) => {
-                const statusMeta = STATUS_META[l.status] ?? { label: l.status, color: "text-muted-foreground" };
+                const statusMeta = getStatusMeta(l.status);
                 return (
                   <tr
                     key={l.id}
@@ -246,7 +253,7 @@ export default function ListingsPage() {
                     <td className="p-3 font-mono text-xs">
                       {l.minutesUntilListing !== null ? (
                         <span className={l.minutesUntilListing <= 0 ? "text-emerald-400 font-bold" : "text-yellow-400"}>
-                          {formatCountdown(l.minutesUntilListing)}
+                          {formatCountdown(l.minutesUntilListing, lang)}
                         </span>
                       ) : (
                         <span className="text-muted-foreground">—</span>
@@ -260,7 +267,7 @@ export default function ListingsPage() {
                       )}
                     </td>
                     <td className="p-3 text-xs text-muted-foreground">
-                      {timeAgo(l.announcedAt)}
+                      {timeAgo(l.announcedAt, lang)}
                     </td>
                     <td className="p-3 text-xs text-muted-foreground max-w-xs truncate">
                       {l.pairAddress ? (
@@ -287,14 +294,12 @@ export default function ListingsPage() {
       {/* Info */}
       <div className="border border-border/50 rounded-md p-4 bg-card/50 text-xs text-muted-foreground space-y-1">
         <p className="font-medium text-foreground flex items-center gap-1">
-          <Crosshair className="w-3 h-3" /> Sniper Strategy
+          <Crosshair className="w-3 h-3" /> {t("sniperStrategyTitle")}
         </p>
-        <p>CEX listings: Buy immediately when the pair opens for trading (T+0ms after listing).</p>
-        <p>DEX listings: Buy in the same block as the initial AddLiquidity transaction.</p>
-        <p>Best edge: Pre-listing detection allows limit order placement before the market opens.</p>
-        <p className="text-yellow-400">
-          Risk: New listings are highly volatile. Always set stop-loss limits.
-        </p>
+        <p>{t("sniperLine1")}</p>
+        <p>{t("sniperLine2")}</p>
+        <p>{t("sniperLine3")}</p>
+        <p className="text-yellow-400">{t("sniperRisk")}</p>
       </div>
     </div>
   );

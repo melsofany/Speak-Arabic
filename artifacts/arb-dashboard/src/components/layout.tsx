@@ -1,39 +1,41 @@
 import { Link, useLocation } from "wouter";
 import { useGetExchangesStatus, useGetArbitrageSummary } from "@workspace/api-client-react";
 import { formatCurrency, formatPercent } from "../lib/format";
-import { Activity, BarChart2, Settings, History, AlertTriangle, ShieldAlert, Triangle, Eye, Crosshair } from "lucide-react";
+import { Activity, BarChart2, Settings, History, AlertTriangle, ShieldAlert, Triangle, Eye, Crosshair, Languages } from "lucide-react";
 import { useState, useCallback } from "react";
 import { Button } from "./ui/button";
 import { Badge } from "./ui/badge";
+import { useI18n } from "../lib/i18n";
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
   const [isEmergencyStopped, setIsEmergencyStopped] = useState(false);
+  const { t, lang, setLang } = useI18n();
 
   const { data: exchanges } = useGetExchangesStatus({ query: { refetchInterval: 10000 } });
   const { data: summary } = useGetArbitrageSummary({ query: { refetchInterval: 8000 } });
 
   const navGroups = [
     {
-      label: "Core",
+      label: t("navCore"),
       items: [
-        { href: "/", label: "Live Arbitrage", icon: Activity },
-        { href: "/prices", label: "Price Matrix", icon: BarChart2 },
+        { href: "/", label: t("navLiveArb"), icon: Activity },
+        { href: "/prices", label: t("navPriceMatrix"), icon: BarChart2 },
       ],
     },
     {
-      label: "Advanced Strategies",
+      label: t("navAdvanced"),
       items: [
-        { href: "/triangular", label: "Triangular Arb", icon: Triangle },
-        { href: "/mempool", label: "Mempool Monitor", icon: Eye },
-        { href: "/listings", label: "Listing Sniper", icon: Crosshair },
+        { href: "/triangular", label: t("navTriangular"), icon: Triangle },
+        { href: "/mempool", label: t("navMempool"), icon: Eye },
+        { href: "/listings", label: t("navListings"), icon: Crosshair },
       ],
     },
     {
-      label: "Data",
+      label: t("navData"),
       items: [
-        { href: "/history", label: "Scan History", icon: History },
-        { href: "/settings", label: "Configuration", icon: Settings },
+        { href: "/history", label: t("navHistory"), icon: History },
+        { href: "/settings", label: t("navSettings"), icon: Settings },
       ],
     },
   ];
@@ -42,14 +44,16 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     setIsEmergencyStopped((prev) => !prev);
   }, []);
 
+  const toggleLang = () => setLang(lang === "en" ? "ar" : "en");
+
   return (
     <div className="flex h-screen w-full bg-background overflow-hidden text-sm">
       {/* Sidebar */}
-      <aside className="w-64 border-r border-border bg-card flex flex-col">
+      <aside className="w-64 border-e border-border bg-card flex flex-col shrink-0">
         <div className="h-16 flex items-center px-4 border-b border-border">
           <div className="flex items-center gap-2 font-bold text-lg text-primary">
-            <Activity className="w-5 h-5" />
-            <span>ARB_TERMINAL</span>
+            <Activity className="w-5 h-5 shrink-0" />
+            <span className="font-mono tracking-tight">{t("appName")}</span>
           </div>
         </div>
 
@@ -85,14 +89,14 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         {/* Exchange Status */}
         <div className="p-4 border-t border-border">
           <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">
-            Exchanges
+            {t("navExchanges")}
           </h3>
           <div className="space-y-2">
             {exchanges?.map((ex) => (
               <div key={ex.name} className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <div
-                    className={`w-2 h-2 rounded-full ${
+                    className={`w-2 h-2 rounded-full shrink-0 ${
                       ex.online
                         ? "bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.6)]"
                         : "bg-red-500"
@@ -116,26 +120,37 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           <div className="flex items-center gap-6">
             {summary && (
               <>
-                <Stat label="Live Opps" value={summary.totalOpportunities} />
+                <Stat label={t("statLiveOpps")} value={summary.totalOpportunities} />
                 <div className="w-px h-8 bg-border" />
                 <Stat
-                  label="Best Net Profit"
+                  label={t("statBestProfit")}
                   value={formatPercent(summary.bestNetProfit)}
                   valueClass="profit-text"
                 />
                 <div className="w-px h-8 bg-border" />
                 <Stat
-                  label="Total Volume"
+                  label={t("statTotalVolume")}
                   value={formatCurrency(summary.totalVolumeUsd, 0)}
                 />
               </>
             )}
           </div>
 
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3">
+            {/* Language toggle */}
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={toggleLang}
+              className="h-8 gap-2 font-mono text-xs border-border text-muted-foreground hover:text-foreground"
+            >
+              <Languages className="w-3.5 h-3.5" />
+              {t("switchLang")}
+            </Button>
+
             {isEmergencyStopped && (
               <Badge variant="destructive" className="animate-pulse">
-                SYSTEM HALTED
+                {t("systemHalted")}
               </Badge>
             )}
             <Button
@@ -144,8 +159,8 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               onClick={handleEmergencyStop}
               className="font-mono text-xs uppercase tracking-wider h-8"
             >
-              <AlertTriangle className="w-4 h-4 mr-2" />
-              {isEmergencyStopped ? "Resume Scan" : "Emergency Stop"}
+              <AlertTriangle className="w-4 h-4 me-2" />
+              {isEmergencyStopped ? t("resumeScan") : t("emergencyStop")}
             </Button>
           </div>
         </header>
@@ -156,10 +171,8 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             <div className="absolute inset-0 z-50 bg-background/80 backdrop-blur-sm flex items-center justify-center">
               <div className="text-center">
                 <ShieldAlert className="w-16 h-16 text-destructive mx-auto mb-4" />
-                <h2 className="text-2xl font-bold text-foreground">SCANNER HALTED</h2>
-                <p className="text-muted-foreground mt-2">
-                  Trading engines are currently paused.
-                </p>
+                <h2 className="text-2xl font-bold text-foreground">{t("scannerHalted")}</h2>
+                <p className="text-muted-foreground mt-2">{t("scannerPaused")}</p>
               </div>
             </div>
           )}

@@ -151,3 +151,19 @@
 ::-webkit-scrollbar-thumb:hover {
   background: hsl(var(--muted-foreground));
 }
+
+/* ── Arabic / RTL support ─────────────────────────────────────────────────── */
+:root[lang="ar"],
+[dir="rtl"] {
+  font-family: 'Cairo', system-ui, sans-serif;
+}
+
+[dir="rtl"] .font-mono {
+  /* Keep mono font for numbers/prices regardless of direction */
+  font-family: 'JetBrains Mono', 'Fira Code', monospace;
+}
+
+/* Flip arrow icons in RTL */
+[dir="rtl"] .lucide-arrow-right {
+  transform: scaleX(-1);
+}
